@@ -1,5 +1,7 @@
 # Qwen2.5-VL-3B 本地部署实验记录
 
+在准备本科生科研训练申请期间，为了解多模态大模型的实际能力边界，我在本地 8 GB 显存的笔记本显卡上完成了 Qwen2.5-VL-3B 的量化部署与评测。以下记录均为本地实测，脚本与原始素材一并提供。
+
 ## 环境
 - 设备：RTX 5070 Laptop，8 GB 显存，sm_120
 - 系统：WSL2 Ubuntu 26.04 / Python 3.11
@@ -15,6 +17,38 @@ pip install transformers==4.51.3 bitsandbytes accelerate qwen-vl-utils
 python run_qwen.py        # 单图场景描述
 python run_qwen_pair.py   # 双图变化描述
 ```
+
+## 踩坑记录
+
+**1. cu118 的 torch 在 RTX 5070 上直接报错**
+
+- 现象：运行时报 `CUDA error: no kernel image is available for execution on the device`
+- 原因：5070 是 sm_120 架构，cu118 的预编译轮子最高只支持到 sm_90，没有对应内核
+- 解决：改装 cu128 轮子（torch 2.7.1+cu128），设备正常识别
+
+**2. Windows 原生环境装不上 bitsandbytes**
+
+- 现象：`pip install bitsandbytes` 找不到可用 wheel，4bit 加载失败
+- 原因：bitsandbytes 主要提供 Linux 轮子，Windows 原生支持不完整
+- 解决：改用 WSL2 Ubuntu，在 Linux 侧跑 CUDA 与量化推理
+
+**3. bf16 加载直接 OOM**
+
+- 现象：不量化加载模型，显存占用涨到一半就爆掉
+- 原因：3B 参数以 bf16 存权重约 6 GB，叠加激活与 KV cache 超过 8 GB
+- 解决：改用 4bit NF4 量化（`bnb_4bit_compute_dtype=bfloat16`），单图峰值降到 2.54 GB
+
+**4. 在线拉取模型不稳定**
+
+- 现象：按模型名直接 `from_pretrained` 时卡在下载/校验，速度慢且容易中断
+- 原因：模型分片大，依赖外网，链路不稳定
+- 解决：先把权重完整下载到 `~/models/Qwen2.5-VL-3B-Instruct`，之后一律传本地路径加载，可离线运行
+
+**5. 分辨率抬高后显存和耗时一起涨**
+
+- 现象：双图切到 1024×1024 后峰值显存升到 3.21–3.36 GB
+- 原因：Qwen2.5-VL 把图像按 patch 展开成视觉 token，像素越多 token 越多，显存和预填充时间同步上升
+- 解决：用 `max_pixels` 控制输入尺寸，单图取 512×512、双图取 1024×1024，在可跑性与细节之间取平衡
 
 ## 测试：单图场景描述
 
