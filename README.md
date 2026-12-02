@@ -6,6 +6,16 @@
 - 框架：torch 2.7.1+cu128，transformers 4.51.3
 - 量化：4bit NF4（bitsandbytes）
 
+## 如何复现
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cu128   # RTX 50 系需 cu128
+pip install transformers==4.51.3 bitsandbytes accelerate qwen-vl-utils
+# 模型放到 ~/models/Qwen2.5-VL-3B-Instruct，测试图片路径见脚本开头
+python run_qwen.py        # 单图场景描述
+python run_qwen_pair.py   # 双图变化描述
+```
+
 ## 测试：单图场景描述
 
 ![输入图片](assets/test.jpg)
@@ -52,7 +62,6 @@
 
 - 8 GB 显存运行 3B 模型必须 4bit 量化，bf16 会 OOM
 - max_pixels=512x512 用于控制视觉 token 数，提高分辨率会显著增加显存
-- 尚未测试双时相（多图）输入
 
 ## 双图实验：变化描述
 
