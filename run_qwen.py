@@ -3,7 +3,7 @@ from transformers import Qwen2_5_VLForConditionalGeneration, AutoProcessor, Bits
 from qwen_vl_utils import process_vision_info
 
 MODEL = os.path.expanduser("~/models/Qwen2.5-VL-3B-Instruct")
-IMG = os.path.expanduser("~/test.jpg")
+IMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "test.jpg")
 
 bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                          bnb_4bit_compute_dtype=torch.bfloat16)
